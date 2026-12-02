@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>L.E.M 日報</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="L.E.M 日報">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Manrope:wght@300;400;500;600&display=swap">
+<style>
+:root {
+  --bg: #f4f4f2; --surface: #ffffff; --ink: #17191c; --muted: #8a8e93; --faint: #c4c7ca; --line: #e9e9e6;
+  --active: #f6f2ee; --accent: #9c7a62; --inv-bg: #17191c; --inv-ink: #f4f4f2; --inv-muted: #9a9ea3;
+  --warn: #c0503c; --key: #ffffff; --key-press: #e7e7e4; --pad-bg: #ececea;
+  --font-jp: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  --font-num: "Manrope", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1011; --surface: #17191b; --ink: #eeeeec; --muted: #8b8f94; --faint: #4a4e52; --line: #25282b;
+    --active: #221f1c; --accent: #cfa98d; --inv-bg: #eeeeec; --inv-ink: #121314; --inv-muted: #6d7074;
+    --warn: #ef8a74; --key: #26292c; --key-press: #33373a; --pad-bg: #1b1d1f; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-jp); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+  padding-top: env(safe-area-inset-top, 0px); }
+button { font-family: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:disabled { opacity: .35; cursor: default; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+.page { padding-block: 20px 120px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+body.typing .page { padding-bottom: 400px; }
+.wrap { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+
+.head { display: flex; flex-direction: column; gap: 14px; }
+.brand-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.brand { font-family: var(--font-num); font-size: 11px; font-weight: 600; letter-spacing: .28em; color: var(--muted); }
+.who { font-size: 12px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.who button { font-size: 12px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.title-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.title-row h1 { margin: 0; font-size: 26px; font-weight: 500; letter-spacing: .02em; }
+.seg { display: inline-flex; background: var(--surface); border-radius: 999px; padding: 3px; gap: 2px; }
+.seg button { padding: 7px 14px; border-radius: 999px; font-size: 13px; color: var(--muted); position: relative; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.sub-date { font-size: 13px; color: var(--muted); }
+.status { font-size: 12px; color: var(--accent); }
+.status.err { color: var(--warn); }
+
+.summary { background: var(--inv-bg); color: var(--inv-ink); border-radius: 22px; padding: 22px 22px 20px; display: flex; flex-direction: column; gap: 18px; }
+.summary .label { font-size: 11px; letter-spacing: .16em; color: var(--inv-muted); }
+.summary .total { font-size: 40px; font-weight: 300; line-height: 1.1; margin-top: 4px; }
+.summary .total small { font-size: 20px; margin-right: 2px; color: var(--inv-muted); }
+.summary .split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 16px; border-top: 1px solid rgba(154,158,163,.35); }
+.summary .v { font-size: 20px; font-weight: 400; margin-top: 2px; }
+.summary .warn { color: var(--warn); }
+.summary .note { font-size: 11px; color: var(--inv-muted); margin-top: 4px; }
+
+.sec { display: flex; flex-direction: column; gap: 8px; }
+.sec h2 { margin: 0; padding-left: 4px; font-size: 11px; font-weight: 500; letter-spacing: .16em; color: var(--muted); }
+.list { background: var(--surface); border-radius: 18px; overflow: hidden; }
+.item { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 18px; text-align: left; position: relative; transition: background .15s; }
+.item + .item::before { content: ""; position: absolute; top: 0; left: 18px; right: 0; height: 1px; background: var(--line); }
+.item.on { background: var(--active); }
+.item.on + .item::before, .item.on::before { opacity: 0; }
+.item .l { display: flex; flex-direction: column; min-width: 0; }
+.item .l small { font-size: 11px; color: var(--muted); }
+.item .l .req { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); display: inline-block; margin-left: 6px; vertical-align: middle; }
+.item .r { font-size: 20px; font-weight: 400; display: flex; align-items: baseline; gap: 3px; }
+.item .r .unit { font-size: 13px; color: var(--muted); }
+.item .r .empty { color: var(--faint); }
+.item.on .r::after { content: ""; width: 2px; height: 22px; background: var(--accent); align-self: center; margin-left: 2px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+.bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
+  padding-top: 14px; padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px));
+  background: linear-gradient(to top, var(--bg) 70%, rgba(0,0,0,0)); }
+.primary { display: block; width: 100%; max-width: 480px; margin: 0 auto; padding: 17px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 16px; font-weight: 500; letter-spacing: .06em; }
+.primary:active { transform: scale(.99); }
+.hint { max-width: 480px; margin: 8px auto 0; text-align: center; font-size: 12px; color: var(--warn); }
+
+.pad { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; background: var(--pad-bg); border-radius: 22px 22px 0 0;
+  padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px));
+  box-shadow: 0 -8px 30px rgba(0,0,0,.08); }
+.pad-in { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+.pad-top { display: flex; justify-content: space-between; align-items: center; padding: 2px 8px 4px; }
+.pad-top .now { font-size: 13px; color: var(--muted); }
+.pad-top .nav { display: flex; gap: 4px; }
+.pad-top .nav button { padding: 6px 12px; border-radius: 999px; font-size: 13px; }
+.pad-top .nav .go { background: var(--ink); color: var(--bg); }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.keys button { height: 52px; border-radius: 12px; background: var(--key); font-family: var(--font-num); font-size: 22px; font-weight: 400; box-shadow: 0 1px 0 rgba(0,0,0,.06); }
+.keys button:active { background: var(--key-press); }
+.keys .fn { background: transparent; box-shadow: none; font-size: 15px; font-family: var(--font-jp); color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .pad:not([hidden]) { animation: rise .18s ease-out; } @keyframes rise { from { transform: translateY(30px); opacity: 0; } } }
+
+/* PIN */
+.lock { min-height: 100vh; display: flex; flex-direction: column; justify-content: space-between; padding-block: 48px 0;
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.lock-top { max-width: 480px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
+.lock-top h1 { margin: 0; font-size: 22px; font-weight: 500; }
+.dots { display: flex; gap: 16px; }
+.dots i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--ink); }
+.dots i.f { background: var(--ink); }
+.dots.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+.lock-msg { font-size: 13px; color: var(--muted); min-height: 20px; }
+.lock-msg.err { color: var(--warn); }
+.lock .pad { position: static; border-radius: 22px 22px 0 0; margin: 0 calc(-1 * max(20px, env(safe-area-inset-left, 0px))) 0; box-shadow: none; }
+
+/* sheet */
+.scrim { position: fixed; inset: 0; z-index: 20; background: rgba(10,10,10,.4); display: flex; align-items: flex-end; }
+.sheet { width: 100%; max-height: 90vh; overflow: auto; background: var(--surface); border-radius: 24px 24px 0 0;
+  padding-top: 22px; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.sheet-in { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.sheet .grab { width: 36px; height: 4px; border-radius: 4px; background: var(--line); margin: -8px auto 0; }
+.sheet h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.sheet .when { font-size: 12px; color: var(--muted); letter-spacing: .1em; }
+.sheet .over { font-size: 12px; color: var(--accent); }
+.sheet dl { margin: 0; display: grid; grid-template-columns: 1fr auto; }
+.sheet dt, .sheet dd { margin: 0; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.sheet dt { color: var(--muted); }
+.sheet dd { text-align: right; font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 16px; }
+.sheet .strong { color: var(--ink); font-weight: 500; border-bottom: 0; }
+.sheet .warn { color: var(--warn); }
+.sheet .err { color: var(--warn); font-size: 13px; }
+.ghost { display: block; width: 100%; padding: 15px; border-radius: 999px; font-size: 15px; color: var(--muted); }
+.done { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0 4px; }
+.done svg { width: 56px; height: 56px; }
+.done p { margin: 0; color: var(--muted); font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) { .sheet { animation: rise .22s ease-out; } }
+</style>
+</head>
+<body>
+
+<div id="bootView" style="min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;padding:24px;text-align:center;color:var(--muted);font-size:14px">
+  <div class="brand">L.E.M SENDAI</div>
+  <div id="bootMsg">読み込み中…</div>
+</div>
+
+<!-- PIN -->
+<section class="lock" id="lockView" hidden>
+  <div class="lock-top">
+    <div class="brand">L.E.M SENDAI</div>
+    <h1>PINを入力</h1>
+    <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+    <div class="lock-msg" id="lockMsg">スタッフごとの4桁の番号</div>
+  </div>
+  <div class="pad"><div class="pad-in"><div class="keys" id="pinKeys"></div></div></div>
+</section>
+
+<!-- 入力 -->
+<main class="page" id="formView" hidden><div class="wrap">
+  <header class="head">
+    <div class="brand-row">
+      <div class="brand">L.E.M SENDAI</div>
+      <div class="who" id="who" hidden><span id="whoName"></span><button type="button" id="logoutBtn">切替</button></div>
+    </div>
+    <div class="title-row">
+      <h1>日報</h1>
+      <div class="seg" role="group" aria-label="日付">
+        <button type="button" id="dToday" aria-pressed="false">今日</button>
+        <button type="button" id="dYest" aria-pressed="false">昨日</button>
+        <button type="button" id="dPick" aria-pressed="false">日付指定<input type="date" id="date" aria-label="日付を選ぶ"></button>
+      </div>
+    </div>
+    <div class="sub-date num" id="dateLabel"></div>
+    <div class="status" id="status" hidden></div>
+  </header>
+
+  <section class="summary" aria-live="polite">
+    <div>
+      <div class="label">総売上</div>
+      <div class="total num" id="sTotal"><small>¥</small>0</div>
+    </div>
+    <div class="split">
+      <div><div class="label">現金売上</div><div class="v num" id="sCash">¥0</div><div class="note" id="sCashNote">レジの現金と照合</div></div>
+      <div><div class="label">客単価</div><div class="v num" id="sUnit">—</div></div>
+    </div>
+  </section>
+
+  <section class="sec"><h2>売上</h2><div class="list" id="g-sales"></div></section>
+  <section class="sec"><h2>現金以外の支払い</h2><div class="list" id="g-pay"></div></section>
+  <section class="sec"><h2>人数・予約</h2><div class="list" id="g-staff"></div></section>
+</div></main>
+
+<div class="bar" id="bar" hidden>
+  <button class="primary" type="button" id="confirmBtn">確認する</button>
+  <div class="hint" id="hint" hidden></div>
+</div>
+
+<div class="pad" id="pad" hidden>
+  <div class="pad-in">
+    <div class="pad-top">
+      <span class="now" id="padLabel"></span>
+      <div class="nav">
+        <button type="button" id="prevBtn">前へ</button>
+        <button type="button" class="go" id="nextBtn">次へ</button>
+      </div>
+    </div>
+    <div class="keys" id="keys"></div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheet-in" id="sheetBody"></div></div>
+</div>
+
+<script>
+// key はサーバー側（Code.gs）の FIELDS と同じにする
+const FIELDS = [
+  { key:'sales',   label:'総売上',     type:'money', group:'g-sales', required:true },
+  { key:'retail',  label:'店販売上',   type:'money', group:'g-sales', sub:'総売上のうち商品販売分' },
+  { key:'guests',  label:'客数',       type:'count', group:'g-sales', required:true, unit:'名' },
+  { key:'credit',  label:'クレジット', type:'money', group:'g-pay', cashless:true },
+  { key:'paypay',  label:'PayPay',     type:'money', group:'g-pay', cashless:true },
+  { key:'point',   label:'ポイント',   type:'money', group:'g-pay', cashless:true },
+  { key:'rakuten', label:'楽天ポイント', type:'money', group:'g-pay', cashless:true },
+  { key:'parking', label:'駐車場',     type:'money', group:'g-pay', cashless:true },
+  { key:'st',      label:'St',         type:'count', group:'g-staff', sub:'本日のスタイリスト', unit:'名' },
+  { key:'at',      label:'At',         type:'count', group:'g-staff', sub:'本日のアシスタント', unit:'名' },
+  { key:'resv',    label:'明日の予約', type:'count', group:'g-staff', unit:'件' },
+];
+
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n).toLocaleString('ja-JP');
+const yen = n => (n < 0 ? '−¥' : '¥') + fmt(Math.abs(Math.round(n)));
+const WD = '日月火水木金土';
+const store = {
+  get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+  set(k, v) { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} },
+};
+// Google Apps Script のURL（GitHub Pages から使うとき）
+const API_URL = 'https://script.google.com/macros/s/AKfycbxyI26uSwx6vl8Ip1qyUvm1Ar3I-4YCWFKDHsZoJmanngYCMVCX6n7oEkHWfliwr2YJ/exec';
+const ARGS = { getInitData: [], checkPin: ['pin'], getDay: ['pin', 'date'], saveDay: ['pin', 'date', 'values'] };
+const inGas = typeof google !== 'undefined' && google.script && google.script.run;
+const server = (fn, ...args) => {
+  if (inGas) return new Promise((ok, ng) =>
+    google.script.run.withSuccessHandler(ok).withFailureHandler(e => ng(e && e.message ? e : new Error(String(e))))[fn](...args));
+  const body = { action: fn };
+  ARGS[fn].forEach((k, i) => body[k] = args[i]);
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+    .catch(() => { throw new Error('通信できませんでした。電波を確認してもう一度お試しください'); })
+    .then(r => r.json())
+    .then(j => { if (!j.ok) throw new Error(j.error); return j.data; });
+};
+
+const V = {};
+let cur = -1, fresh = false, DATE = '', PIN = '', loadSeq = 0, existing = false, loading = false;
+
+/* ---------- 起動 ---------- */
+buildForm();
+buildPinKeys();
+const bootTimer = setTimeout(() => { $('bootMsg').textContent = '読み込みに時間がかかっています。電波を確認して、ページを再読み込みしてください'; }, 15000);
+server('getInitData').then(d => {
+  clearTimeout(bootTimer);
+  if (!d.pinRequired) return startForm('');
+  const saved = store.get('nippoPin');
+  if (saved) tryPin(saved, true); else showLock();
+}).catch(e => { clearTimeout(bootTimer); $('bootMsg').textContent = '読み込めませんでした：' + e.message; });
+
+/* ---------- PIN ---------- */
+let pinBuf = '';
+function buildPinKeys() {
+  ['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(k => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = k;
+    if (k === '') { b.disabled = true; b.className = 'fn'; }
+    if (k === '⌫') { b.className = 'fn'; b.setAttribute('aria-label', '1文字消す'); }
+    b.addEventListener('click', () => pinPress(k));
+    $('pinKeys').appendChild(b);
+  });
+}
+function showLock(msg) {
+  pinBuf = ''; drawDots();
+  $('lockMsg').textContent = msg || 'スタッフごとの4桁の番号';
+  $('lockMsg').classList.toggle('err', !!msg);
+  $('bootView').hidden = true; $('lockView').hidden = false; $('formView').hidden = true; $('bar').hidden = true; closePad();
+}
+function drawDots() { [...$('dots').children].forEach((d, i) => d.classList.toggle('f', i < pinBuf.length)); }
+function pinPress(k) {
+  if ($('lockView').hidden || !k) return;
+  if (k === '⌫') pinBuf = pinBuf.slice(0, -1);
+  else if (pinBuf.length < 4) pinBuf += k;
+  drawDots();
+  if (pinBuf.length === 4) tryPin(pinBuf, false);
+}
+function tryPin(pin, silent) {
+  $('lockMsg').textContent = '確認中…'; $('lockMsg').classList.remove('err');
+  server('checkPin', pin).then(name => { store.set('nippoPin', pin); startForm(pin, name); })
+    .catch(e => {
+      store.set('nippoPin', '');
+      showLock(silent ? '' : e.message);
+      if (!silent) { $('dots').classList.add('shake'); setTimeout(() => $('dots').classList.remove('shake'), 400); }
+    });
+}
+
+/* ---------- 入力画面 ---------- */
+function startForm(pin, name) {
+  PIN = pin;
+  $('bootView').hidden = true; $('lockView').hidden = true; $('formView').hidden = false; $('bar').hidden = false;
+  if (name) { $('who').hidden = false; $('whoName').textContent = name; }
+  setDate(shift(new Date().getHours() < 5 ? -1 : 0));
+}
+
+function buildForm() {
+  FIELDS.forEach((f, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'item'; b.id = 'row-' + f.key;
+    b.innerHTML = `<span class="l"><span>${f.label}${f.required ? '<i class="req" title="必須"></i>' : ''}</span>${f.sub ? `<small>${f.sub}</small>` : ''}</span><span class="r num" id="v-${f.key}"></span>`;
+    b.addEventListener('click', () => activate(i));
+    $(f.group).appendChild(b);
+    V[f.key] = ''; render(f.key);
+  });
+  ['1','2','3','4','5','6','7','8','9','00','0','⌫'].forEach(k => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = k;
+    if (k === '⌫') { b.className = 'fn'; b.setAttribute('aria-label', '1文字消す'); }
+    b.addEventListener('click', () => press(k));
+    $('keys').appendChild(b);
+  });
+  summary();
+}
+
+function render(key) {
+  const f = FIELDS.find(x => x.key === key), s = V[key];
+  const el = $('v-' + key);
+  if (s === '') el.innerHTML = '<span class="empty">—</span>';
+  else if (f.type === 'money') el.innerHTML = `<span class="unit">¥</span>${fmt(s)}`;
+  else el.innerHTML = `${Number(s)}<span class="unit">${f.unit || ''}</span>`;
+}
+
+function calc() {
+  const n = k => Number(V[k] || 0);
+  const sales = n('sales');
+  const cash = sales - FIELDS.filter(f => f.cashless).reduce((a, f) => a + n(f.key), 0);
+  return { sales, cash, unit: n('guests') ? sales / n('guests') : null };
+}
+
+function summary() {
+  const { sales, cash, unit } = calc();
+  $('sTotal').innerHTML = `<small>¥</small>${fmt(sales)}`;
+  $('sCash').textContent = yen(cash);
+  $('sCash').classList.toggle('warn', cash < 0);
+  $('sCashNote').textContent = cash < 0 ? '支払い内訳が総売上を超えています' : 'レジの現金と照合';
+  $('sCashNote').classList.toggle('warn', cash < 0);
+  $('sUnit').textContent = unit == null ? '—' : yen(unit);
+}
+
+function activate(i) {
+  if (cur >= 0) $('row-' + FIELDS[cur].key).classList.remove('on');
+  cur = i; fresh = true;
+  const f = FIELDS[i], row = $('row-' + f.key);
+  row.classList.add('on');
+  $('padLabel').textContent = f.label;
+  $('prevBtn').disabled = i === 0;
+  $('nextBtn').textContent = i === FIELDS.length - 1 ? '完了' : '次へ';
+  $('pad').hidden = false; $('bar').hidden = true; document.body.classList.add('typing');
+  $('hint').hidden = true;
+  requestAnimationFrame(() => row.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+}
+
+function closePad() {
+  if (cur >= 0) $('row-' + FIELDS[cur].key).classList.remove('on');
+  cur = -1; $('pad').hidden = true; document.body.classList.remove('typing');
+  if (!$('formView').hidden) $('bar').hidden = false;
+}
+
+function press(k) {
+  if (cur < 0) return;
+  const f = FIELDS[cur];
+  let s = fresh ? '' : V[f.key];
+  fresh = false;
+  if (k === '⌫') s = s.slice(0, -1);
+  else s = (s + k).replace(/^0+(?=\d)/, '');
+  if (s.length > (f.type === 'money' ? 9 : 3)) return;
+  V[f.key] = s; render(f.key); summary();
+}
+
+/* ---------- 日付と既存データ ---------- */
+function iso(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function shift(n) { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); }
+function dlabel(ds) { const d = new Date(ds + 'T00:00:00'); return `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}（${WD[d.getDay()]}）`; }
+
+function setStatus(text, err) { $('status').hidden = !text; $('status').textContent = text || ''; $('status').classList.toggle('err', !!err); }
+
+function setDate(ds) {
+  DATE = ds; $('date').value = ds;
+  const t = ds === shift(0), y = ds === shift(-1);
+  $('dToday').setAttribute('aria-pressed', t); $('dYest').setAttribute('aria-pressed', y); $('dPick').setAttribute('aria-pressed', !t && !y);
+  $('dateLabel').textContent = dlabel(ds);
+  closePad();
+  FIELDS.forEach(f => { V[f.key] = ''; render(f.key); }); summary();
+  existing = false; loading = true;
+  setStatus('読み込み中…');
+  const seq = ++loadSeq;
+  server('getDay', PIN, ds).then(r => {
+    if (seq !== loadSeq) return;
+    loading = false;
+    existing = r.hasData;
+    if (r.hasData) FIELDS.forEach(f => { const v = r.values[f.key]; V[f.key] = (v === '' || v == null) ? '' : String(Math.round(Number(v))); render(f.key); });
+    summary();
+    const notes = [];
+    if (r.hasData) notes.push('入力済みの日です。送信すると上書きされます');
+    if (r.missing.length) notes.push('この月のシートには「' + r.missing.join('・') + '」の列がないため保存されません');
+    setStatus(notes.join('。'));
+  }).catch(e => {
+    if (seq !== loadSeq) return;
+    loading = false;
+    if (/PIN/.test(e.message)) return showLock(e.message);
+    setStatus(e.message, true);
+  });
+}
+
+/* ---------- 確認と送信 ---------- */
+function openConfirm() {
+  closePad();
+  if (loading) { $('hint').textContent = '読み込み中です。少し待ってから押してください'; $('hint').hidden = false; return; }
+  const miss = FIELDS.filter(f => f.required && !V[f.key]).map(f => f.label);
+  if (miss.length) { $('hint').textContent = miss.join('・') + 'を入力してください'; $('hint').hidden = false; activate(FIELDS.findIndex(f => f.label === miss[0])); $('hint').hidden = false; return; }
+  const { cash, unit } = calc();
+  const show = f => { const s = V[f.key] || '0'; return f.type === 'money' ? yen(Number(s)) : Number(s) + (f.unit || ''); };
+  $('sheetBody').innerHTML = `
+    <div class="grab"></div>
+    <div class="when num">${dlabel(DATE)}</div>
+    <h2 id="sheetTitle">この内容で送信しますか</h2>
+    ${existing ? '<div class="over">この日の日報を上書きします</div>' : ''}
+    <dl>${FIELDS.map(f => `<dt>${f.label}</dt><dd>${show(f)}</dd>`).join('')}
+      <dt class="strong">現金売上</dt><dd class="strong ${cash < 0 ? 'warn' : ''}">${yen(cash)}</dd>
+      <dt class="strong">客単価</dt><dd class="strong">${unit == null ? '—' : yen(unit)}</dd>
+    </dl>
+    <div class="err" id="sendErr" hidden></div>
+    <button class="primary" type="button" id="sendBtn">送信する</button>
+    <button class="ghost" type="button" id="backBtn">修正する</button>`;
+  $('scrim').hidden = false;
+  $('sendBtn').addEventListener('click', send);
+  $('backBtn').addEventListener('click', () => { $('scrim').hidden = true; });
+}
+
+function send() {
+  const btn = $('sendBtn');
+  btn.disabled = true; btn.textContent = '送信中…';
+  const values = {};
+  FIELDS.forEach(f => values[f.key] = V[f.key] === '' ? '' : Number(V[f.key]));
+  server('saveDay', PIN, DATE, values).then(r => {
+    existing = true; setStatus('入力済みの日です。送信すると上書きされます');
+    $('sheetBody').innerHTML = `
+      <div class="done">
+        <svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="27" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M18 29l7 7 13-15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h2 id="sheetTitle">送信しました</h2>
+        <p class="num">${dlabel(DATE)}</p>
+        <p>シート「${r.sheet}」の${r.row}行目に保存しました</p>
+      </div>
+      <button class="ghost" type="button" id="closeBtn">閉じる</button>`;
+    $('closeBtn').addEventListener('click', () => { $('scrim').hidden = true; });
+  }).catch(e => {
+    btn.disabled = false; btn.textContent = '送信する';
+    $('sendErr').hidden = false; $('sendErr').textContent = '送信できませんでした：' + e.message;
+  });
+}
+
+/* ---------- イベント ---------- */
+$('dToday').addEventListener('click', () => setDate(shift(0)));
+$('dYest').addEventListener('click', () => setDate(shift(-1)));
+$('date').addEventListener('change', e => e.target.value && setDate(e.target.value));
+$('prevBtn').addEventListener('click', () => cur > 0 && activate(cur - 1));
+$('nextBtn').addEventListener('click', () => cur < FIELDS.length - 1 ? activate(cur + 1) : closePad());
+$('confirmBtn').addEventListener('click', openConfirm);
+$('logoutBtn').addEventListener('click', () => { store.set('nippoPin', ''); PIN = ''; $('who').hidden = true; showLock(); });
+$('scrim').addEventListener('click', e => { if (e.target === $('scrim') && !($('sendBtn') && $('sendBtn').disabled)) $('scrim').hidden = true; });
+document.addEventListener('keydown', e => {
+  if (!$('lockView').hidden) {
+    if (/^\d$/.test(e.key)) pinPress(e.key); else if (e.key === 'Backspace') pinPress('⌫');
+    return;
+  }
+  if (cur < 0 || !$('scrim').hidden) return;
+  if (/^\d$/.test(e.key)) press(e.key);
+  else if (e.key === 'Backspace') press('⌫');
+  else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); $('nextBtn').click(); }
+  else if (e.key === 'Escape') closePad();
+});
+document.addEventListener('click', e => {
+  if (cur >= 0 && !e.target.closest('.item, #pad')) closePad();
+});
+</script>
+</body>
+</html>
